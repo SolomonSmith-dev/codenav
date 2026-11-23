@@ -2,7 +2,8 @@ services:
   web:
     build: .
     ports:
-      - "8080:8080"
+      # Loopback only. On the Mini, change to the tailnet IP, never 0.0.0.0.
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data:ro
     env_file:
