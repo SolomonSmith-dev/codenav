@@ -1,0 +1,23 @@
+# Shared ruff config. Matches the settings already used in arda, chef-rag, coyote-watch,
+# phishguard and life-tracker: py312, line length 100, E/F/I/B/UP.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = [
+  "E",   # pycodestyle errors
+  "F",   # pyflakes: unused imports, undefined names
+  "I",   # isort: import order
+  "B",   # bugbear: likely bugs
+  "UP",  # pyupgrade: modern syntax for the target version
+  "SIM", # simplify: needless branches and conditions
+  "RUF", # ruff-specific checks
+]
+ignore = [
+  "E501", # the formatter targets 100 columns but may leave long strings; not a hard limit (as in arda)
+]
+
+[lint.per-file-ignores]
+# Old code in bin/tandem: percent formatting and bare re-raises. Rewriting them risks changing
+# user-facing message text and tracebacks, so they are ignored for this one file only.
+"bin/tandem" = ["UP031", "B904"]
