@@ -1,8 +1,12 @@
 """Decide whether a Snapshot's license is one we may ship.
 
-The check fails closed. The whole text has to match a license on the allowlist, so that
-a rider, an extra clause or an edited word is refused and not mistaken for the original.
-Layout, list markers, quotes and commas are ignored; copyright holders may be named.
+The license terms have to match a license on the allowlist word for word, so that an
+extra clause or an edited word is refused and not mistaken for the original. Layout, list
+markers, quotes and commas are ignored.
+
+Known limit: copyright notices and the BSD holder name are free text. Common restriction
+words are refused there, but a restriction worded without them passes. The check is for
+the few well known repos in `repos.py`; read the LICENSE yourself before adding another.
 """
 
 import hashlib
@@ -57,7 +61,7 @@ APACHE_APPENDIX_SHA256 = "ee0a9930173e0bb743b4636ded7b037b0537f34074f5637d336e7d
 APACHE_TERMS_END = "end of terms and conditions"
 
 # Free text is only allowed where a license names people: copyright notices and the BSD
-# holder. None of these words belongs there, and a rider is hard to write without one.
+# holder. None of these words belongs there. A best effort filter, not a guarantee.
 RIDER_WORDS = re.compile(
     r"\b(not|no|only|may|must|shall|without|except\w*|exclud\w*|commercial|permi\w+"
     r"|prohibit\w*|forbid\w*|restrict\w*)\b"
