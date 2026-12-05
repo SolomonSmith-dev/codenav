@@ -12,7 +12,6 @@ A Bundle is a folder with:
 import gzip
 import json
 import re
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -25,10 +24,9 @@ MAX_FILES = 3_000
 # 15 MB, counted over everything a player downloads: packs, tree and LICENSE.
 MAX_BUNDLE_BYTES = 15_000_000
 PACK_TARGET_BYTES = 1_000_000
-# `LICENSE`, `LICENSE.txt`, `COPYING.LESSER`, `LICENSE-APACHE`; not `license.py`.
-LICENSE_NAME = re.compile(
-    r"(LICEN[CS]E|COPYING)([._-](?!(py|pyi|js|ts|sh|json|ya?ml|toml)$).*)?", re.IGNORECASE
-)
+# `LICENSE`, `LICENSE.txt`, `COPYING.LESSER`, `LICENSE-APACHE`: a file at the root, not code.
+LICENSE_NAME = re.compile(r"(LICEN[CS]E|COPYING)([._-][^/]*)?", re.IGNORECASE)
+CODE_SUFFIXES = (".py", ".pyi", ".js", ".ts", ".sh", ".json", ".yml", ".yaml", ".toml")
 
 
 def build_snapshot(repo: Repo, sha: str, source: str, data_dir: Path) -> Path:
@@ -36,9 +34,9 @@ def build_snapshot(repo: Repo, sha: str, source: str, data_dir: Path) -> Path:
     commit = gitrepo.fetch(source, sha, data_dir / "repos" / f"{repo.id}.git")
     files = commit.files()
     license_file, license_spdx = _license(files)
-    sources = [(path, data, text) for path, data in files if (text := _as_text(data)) is not None]
-    if len(sources) > MAX_FILES:
-        raise TooManyFiles(f"{len(sources)} files, the limit is {MAX_FILES}")
+    kept = [(path, data, text) for path, data in files if (text := _as_text(data)) is not None]
+    if len(kept) > MAX_FILES:
+        raise TooManyFiles(f"{len(kept)} files, the limit is {MAX_FILES}")
 
     bundles = data_dir / "bundles"
     bundles.mkdir(parents=True, exist_ok=True)
@@ -46,7 +44,7 @@ def build_snapshot(repo: Repo, sha: str, source: str, data_dir: Path) -> Path:
         staging = Path(scratch) / repo.id
         staging.mkdir()
         (staging / "LICENSE").write_bytes(license_file)
-        _write_files(staging, sources)
+        _write_files(staging, kept)
         size = sum(path.stat().st_size for path in staging.iterdir())
         if size > MAX_BUNDLE_BYTES:
             raise BundleTooLarge(f"{size} bytes compressed, the limit is {MAX_BUNDLE_BYTES}")
@@ -57,21 +55,35 @@ def build_snapshot(repo: Repo, sha: str, source: str, data_dir: Path) -> Path:
             "license_spdx": license_spdx,
             "sha": commit.sha,
             "snapshot_date": commit.date(),
-            "file_count": len(sources),
+            "file_count": len(kept),
             "bytes": size,
         }
         (staging / "meta.json").write_bytes(_json(meta))
 
         bundle = bundles / repo.id
-        if bundle.exists():
-            shutil.rmtree(bundle)
-        staging.rename(bundle)
+        _replace(bundle, staging, aside=Path(scratch) / "previous")
     return bundle
+
+
+def _replace(bundle: Path, staging: Path, aside: Path) -> None:
+    """Move `staging` to `bundle`. The earlier Bundle is moved, not deleted, until that works."""
+    if bundle.exists():
+        bundle.rename(aside)
+    try:
+        staging.rename(bundle)
+    except BaseException:
+        if aside.exists():
+            aside.rename(bundle)
+        raise
 
 
 def _license(files: list[tuple[str, bytes]]) -> tuple[bytes, str]:
     """The upstream license file at the root of the repo, and its SPDX id."""
-    found = [(path, data) for path, data in files if LICENSE_NAME.fullmatch(path)]
+    found = [
+        (path, data)
+        for path, data in files
+        if LICENSE_NAME.fullmatch(path) and not path.lower().endswith(CODE_SUFFIXES)
+    ]
     if len(found) != 1:
         names = ", ".join(path for path, _ in found) or "none"
         raise LicenseNotAllowed(f"expected one license file at the repo root, found: {names}")
@@ -92,11 +104,11 @@ def _as_text(data: bytes) -> str | None:
         return None
 
 
-def _write_files(folder: Path, sources: list[tuple[str, bytes, str]]) -> None:
+def _write_files(folder: Path, kept: list[tuple[str, bytes, str]]) -> None:
     packs: list[dict[str, str]] = [{}]
     pack_bytes = 0
     tree = []
-    for path, data, text in sources:
+    for path, data, text in kept:
         if packs[-1] and pack_bytes + len(data) > PACK_TARGET_BYTES:
             packs.append({})
             pack_bytes = 0

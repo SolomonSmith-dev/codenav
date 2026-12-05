@@ -55,6 +55,15 @@ ADVERTISING_CLAUSE = """\
 
 THIS SOFTWARE IS PROVIDED"""
 
+# Riders written so that they sit where a license lets free text stand.
+DATED_RIDER = "Copyright 2024 Example. Commercial use is prohibited.\n"
+UNDATED_RIDER = "Copyright holders forbid all commercial use.\n"
+
+BSD_3_TITLED = 'BSD 3-Clause "New" or "Revised" License\n\n' + BSD_3_CLAUSE.replace(
+    "Copyright 2010 Example Authors",
+    "Copyright (c) 2015-present, Example, Inc.\nCopyright (c) Another Holder\nAll rights reserved.",
+)
+
 
 @pytest.mark.parametrize(
     ("name", "text", "spdx"),
@@ -63,6 +72,7 @@ THIS SOFTWARE IS PROVIDED"""
         ("LICENSE", BSD_2_CLAUSE, "BSD-2-Clause"),
         ("LICENSE.txt", BSD_3_CLAUSE, "BSD-3-Clause"),
         ("LICENSE.md", BSD_3_MARKDOWN, "BSD-3-Clause"),
+        ("LICENSE", BSD_3_TITLED, "BSD-3-Clause"),
         ("COPYING", APACHE_2_0, "Apache-2.0"),
         ("LICENSE", APACHE_2_0.split("   APPENDIX:")[0], "Apache-2.0"),
         # Some upstream copies stop at the last word of section 9.
@@ -115,6 +125,23 @@ def test_allowed_licenses_are_recorded(
             {"LICENSE": APACHE_2_0.split("   APPENDIX:")[0].rstrip() + " No military use.\n"},
             id="rider on the last line of the terms",
         ),
+        pytest.param({"LICENSE": UNDATED_RIDER + MIT}, id="undated rider as a notice"),
+        pytest.param({"LICENSE": DATED_RIDER + MIT}, id="dated rider as a notice"),
+        pytest.param({"LICENSE": "MIT non-commercial license\n\n" + MIT}, id="rider as a title"),
+        pytest.param({"LICENSE": APACHE_2_0 + DATED_RIDER}, id="dated rider after Apache"),
+        pytest.param(
+            {"LICENSE": APACHE_2_0.replace("   2. Grant", DATED_RIDER + "\n   2. Grant")},
+            id="dated rider inside the Apache terms",
+        ),
+        pytest.param(
+            {
+                "LICENSE": BSD_3_CLAUSE.replace(
+                    "THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n",
+                    "US. COMMERCIAL USE IS FORBIDDEN\n",
+                )
+            },
+            id="rider as the BSD holder",
+        ),
         pytest.param({"LICENSE": MIT, "COPYING": "GNU GENERAL PUBLIC LICENSE\n"}, id="two files"),
         pytest.param({"LICENSE": b"\xff\xfe\x00"}, id="not text"),
     ],
@@ -131,10 +158,11 @@ def test_any_other_license_fails_the_build(
     assert not build.bundle().exists()
 
 
+@pytest.mark.parametrize("name", ["license.py", "license_utils.py", "license-tools/run.py"])
 def test_a_source_file_named_like_a_license_is_not_a_license_file(
-    upstream: Upstream, build: Build
+    upstream: Upstream, build: Build, name: str
 ) -> None:
-    sha = upstream.commit({"LICENSE": MIT, "license.py": "KEY = None\n"})
+    sha = upstream.commit({"LICENSE": MIT, name: "KEY = None\n"})
 
     result = build.snapshot(sha)
 

@@ -35,7 +35,11 @@ def snapshot(
     repo: Annotated[str, typer.Option(help="Repo id.", callback=_known_repo)],
     sha: Annotated[str, typer.Option(help="Full 40 character commit sha.", callback=_full_sha)],
     source: Annotated[
-        str | None, typer.Option(help="Fetch from this git URL or path, not from upstream.")
+        str | None,
+        typer.Option(
+            help="Fetch from this mirror of upstream (git URL or path). "
+            "The metadata still names upstream, so give an upstream commit."
+        ),
     ] = None,
     data_dir: Annotated[Path, typer.Option(help="Where clones and Bundles go.")] = Path("data"),
 ) -> None:
