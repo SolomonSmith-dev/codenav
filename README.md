@@ -4,7 +4,7 @@ Timed, scored practice at finding your way around a real open-source codebase yo
 
 Version 1 uses pinned snapshots of Flask, httpx and FastAPI. There are no accounts. Your attempts stay in your own browser.
 
-Status: early setup. The app code is not written yet.
+Status: early build. The Snapshot builder works. The web app is not written yet.
 
 ## Install
 
@@ -18,12 +18,13 @@ mkdir -p data
 
 ## Seed
 
-Once the builder exists, build the snapshots into `data/`:
+Build a snapshot of `flask` or `httpx` into `data/bundles/<repo>/`. Give the full 40 character commit sha:
 
 ```bash
 uv run codenav-build snapshot --repo flask --sha <sha>
-uv run codenav-build verify
 ```
+
+A snapshot keeps the repo's text files. The build fails if the license is not MIT, BSD-2-Clause, BSD-3-Clause or Apache-2.0, or if the result is over 3,000 files or 15 MB.
 
 ## Run locally
 

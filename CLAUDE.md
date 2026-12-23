@@ -12,7 +12,7 @@ Timed practice at finding your way around a real open-source repo you have never
 ## Folder map
 
 ```text
-builder/        Python CLI codenav-build: snapshot, verify, propose, bundle (planned)
+builder/        Python CLI codenav-build: snapshot; verify, propose, bundle (planned)
 tasks/<repo>/   one YAML file per approved task (planned)
 tasks/_proposed/  model proposals waiting for review (planned)
 tasks/_eval/    the 30 labeled tasks for the reviewer gate (planned)

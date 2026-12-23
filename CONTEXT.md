@@ -2,7 +2,7 @@
 
 Facts that go stale. When one changes, replace its sentence in the same edit.
 
-- Status: repo created 2026-11-22; no app code yet. Next build step is phase 1 of the spec (snapshot builder and verifier with 15 hand-written tasks).
+- Status: repo created 2026-11-22. `codenav-build snapshot` and CI exist; there is no verifier, task or web app yet. Next build step is the rest of phase 1 of the spec (verifier and 15 hand-written tasks).
 - Stack: Python builder run with uv and Typer; React, Vite, TypeScript web app with Monaco; IndexedDB for attempts; nginx container for local serving.
 - Data folder: `~/Projects/codenav/data/` (gitignored). `data/repos/` holds clones, `data/bundles/<repo>/` holds built bundles. Both rebuild from `codenav-build snapshot`.
 - Hosts: this Mac first via `docker-compose up` on http://localhost:8080. Later Cloudflare Pages at `codenav.solomonsmith.dev`; the Debian Mini over Tailscale is the fallback host.

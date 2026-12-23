@@ -16,7 +16,7 @@ npm --prefix web run test && npm --prefix web run build
 docker-compose config
 ```
 
-Until `builder/` and `web/` exist, the only runnable check is `docker-compose config` (use standalone `docker-compose`; the `docker compose` plugin fails on this Mac).
+`codenav-build verify` and `web/` do not exist yet, so today skip those two lines. For the container check, use standalone `docker-compose`; the `docker compose` plugin fails on this Mac.
 
 ## Stack
 
